@@ -1,0 +1,410 @@
+ENKASH PAYMENT GATEWAY API DOCUMENTATION
+
+==============================================
+OVERVIEW
+==============================================
+
+Enkash Payment Gateway provides a comprehensive suite of APIs to enable seamless payment processing,
+wallet management, and transaction handling for businesses. Our RESTful APIs are designed with
+security, scalability, and ease of integration in mind.
+
+Base URL: https://api.enkash.com/v1
+API Version: 1.0
+Authentication: API Key-based authentication
+
+
+==============================================
+AUTHENTICATION
+==============================================
+
+All API requests must include authentication headers:
+
+Header Format:
+- X-API-Key: Your API key
+- X-API-Secret: Your API secret
+
+Example:
+GET /api/v1/transactions
+Headers:
+  X-API-Key: your_api_key_here
+  X-API-Secret: your_api_secret_here
+
+To obtain API credentials:
+1. Log in to your Enkash dashboard
+2. Navigate to Settings > API Credentials
+3. Generate new API key and secret
+4. Store credentials securely
+
+
+==============================================
+PAYMENT APIs
+==============================================
+
+1. CREATE PAYMENT
+
+Endpoint: POST /api/v1/payments/create
+Description: Initiate a new payment transaction
+
+Request Body:
+{
+  "amount": 1000.00,
+  "currency": "INR",
+  "customer_id": "CUST123456",
+  "payment_method": "card",
+  "description": "Payment for Order #12345",
+  "callback_url": "https://yoursite.com/payment/callback",
+  "metadata": {
+    "order_id": "12345",
+    "customer_email": "customer@example.com"
+  }
+}
+
+Response (200 OK):
+{
+  "success": true,
+  "payment_id": "PAY_98765432",
+  "status": "pending",
+  "payment_url": "https://pay.enkash.com/checkout/PAY_98765432",
+  "expires_at": "2024-01-15T10:30:00Z"
+}
+
+Error Response (400 Bad Request):
+{
+  "success": false,
+  "error": {
+    "code": "INVALID_AMOUNT",
+    "message": "Amount must be greater than 0"
+  }
+}
+
+
+2. GET PAYMENT STATUS
+
+Endpoint: GET /api/v1/payments/{payment_id}
+Description: Retrieve payment transaction status
+
+Response (200 OK):
+{
+  "success": true,
+  "payment_id": "PAY_98765432",
+  "status": "completed",
+  "amount": 1000.00,
+  "currency": "INR",
+  "customer_id": "CUST123456",
+  "payment_method": "card",
+  "created_at": "2024-01-15T09:30:00Z",
+  "completed_at": "2024-01-15T09:35:00Z",
+  "metadata": {
+    "order_id": "12345"
+  }
+}
+
+Payment Status Values:
+- pending: Payment initiated, awaiting completion
+- completed: Payment successful
+- failed: Payment failed
+- cancelled: Payment cancelled by user
+- expired: Payment link expired
+
+
+3. REFUND PAYMENT
+
+Endpoint: POST /api/v1/payments/{payment_id}/refund
+Description: Initiate a refund for a completed payment
+
+Request Body:
+{
+  "amount": 1000.00,
+  "reason": "Customer request",
+  "metadata": {
+    "refund_type": "full"
+  }
+}
+
+Response (200 OK):
+{
+  "success": true,
+  "refund_id": "REF_11223344",
+  "payment_id": "PAY_98765432",
+  "amount": 1000.00,
+  "status": "processing",
+  "estimated_completion": "2024-01-20T00:00:00Z"
+}
+
+
+==============================================
+WALLET APIs
+==============================================
+
+1. GET WALLET BALANCE
+
+Endpoint: GET /api/v1/wallet/balance
+Description: Retrieve current wallet balance
+
+Response (200 OK):
+{
+  "success": true,
+  "balance": 50000.00,
+  "currency": "INR",
+  "available_balance": 48000.00,
+  "locked_balance": 2000.00,
+  "last_updated": "2024-01-15T10:00:00Z"
+}
+
+
+2. WALLET TRANSFER
+
+Endpoint: POST /api/v1/wallet/transfer
+Description: Transfer funds from wallet to bank account or another wallet
+
+Request Body:
+{
+  "amount": 5000.00,
+  "destination_type": "bank_account",
+  "destination": {
+    "account_number": "1234567890",
+    "ifsc_code": "HDFC0001234",
+    "account_holder_name": "John Doe"
+  },
+  "remarks": "Monthly payout"
+}
+
+Response (200 OK):
+{
+  "success": true,
+  "transfer_id": "TXF_55667788",
+  "amount": 5000.00,
+  "status": "processing",
+  "estimated_completion": "2024-01-16T00:00:00Z"
+}
+
+
+3. WALLET TRANSACTION HISTORY
+
+Endpoint: GET /api/v1/wallet/transactions
+Description: Retrieve wallet transaction history
+
+Query Parameters:
+- start_date: Start date (YYYY-MM-DD)
+- end_date: End date (YYYY-MM-DD)
+- page: Page number (default: 1)
+- limit: Results per page (default: 20, max: 100)
+
+Example: GET /api/v1/wallet/transactions?start_date=2024-01-01&end_date=2024-01-15&page=1&limit=20
+
+Response (200 OK):
+{
+  "success": true,
+  "transactions": [
+    {
+      "transaction_id": "TXN_12345678",
+      "type": "credit",
+      "amount": 1000.00,
+      "description": "Payment received",
+      "timestamp": "2024-01-15T09:35:00Z",
+      "balance_after": 50000.00
+    }
+  ],
+  "pagination": {
+    "current_page": 1,
+    "total_pages": 5,
+    "total_records": 95,
+    "per_page": 20
+  }
+}
+
+
+==============================================
+CUSTOMER APIs
+==============================================
+
+1. CREATE CUSTOMER
+
+Endpoint: POST /api/v1/customers/create
+Description: Create a new customer profile
+
+Request Body:
+{
+  "name": "John Doe",
+  "email": "john.doe@example.com",
+  "phone": "+919876543210",
+  "metadata": {
+    "company": "Acme Corp",
+    "department": "Finance"
+  }
+}
+
+Response (200 OK):
+{
+  "success": true,
+  "customer_id": "CUST123456",
+  "name": "John Doe",
+  "email": "john.doe@example.com",
+  "created_at": "2024-01-15T10:00:00Z"
+}
+
+
+2. GET CUSTOMER DETAILS
+
+Endpoint: GET /api/v1/customers/{customer_id}
+Description: Retrieve customer profile details
+
+Response (200 OK):
+{
+  "success": true,
+  "customer_id": "CUST123456",
+  "name": "John Doe",
+  "email": "john.doe@example.com",
+  "phone": "+919876543210",
+  "created_at": "2024-01-15T10:00:00Z",
+  "metadata": {
+    "company": "Acme Corp"
+  }
+}
+
+
+==============================================
+WEBHOOKS
+==============================================
+
+Enkash sends webhook notifications for important events. Configure webhook URLs in your dashboard.
+
+Webhook Events:
+- payment.completed: Payment successfully completed
+- payment.failed: Payment failed
+- refund.completed: Refund processed successfully
+- wallet.transfer.completed: Wallet transfer completed
+
+Webhook Payload Example (payment.completed):
+{
+  "event": "payment.completed",
+  "timestamp": "2024-01-15T09:35:00Z",
+  "data": {
+    "payment_id": "PAY_98765432",
+    "amount": 1000.00,
+    "currency": "INR",
+    "customer_id": "CUST123456",
+    "metadata": {
+      "order_id": "12345"
+    }
+  }
+}
+
+Webhook Security:
+- All webhooks include X-Enkash-Signature header
+- Verify signature using your webhook secret
+- Signature: HMAC-SHA256(payload, webhook_secret)
+
+
+==============================================
+ERROR CODES
+==============================================
+
+Common Error Codes:
+- INVALID_API_KEY: Invalid or missing API credentials
+- INSUFFICIENT_BALANCE: Wallet balance insufficient for transaction
+- INVALID_AMOUNT: Amount is invalid or out of range
+- PAYMENT_NOT_FOUND: Payment ID does not exist
+- CUSTOMER_NOT_FOUND: Customer ID does not exist
+- REFUND_NOT_ALLOWED: Refund not allowed for this payment
+- RATE_LIMIT_EXCEEDED: Too many requests, please retry later
+
+Error Response Format:
+{
+  "success": false,
+  "error": {
+    "code": "ERROR_CODE",
+    "message": "Human-readable error message",
+    "details": {}
+  }
+}
+
+
+==============================================
+RATE LIMITS
+==============================================
+
+API Rate Limits:
+- Standard Plan: 100 requests per minute
+- Business Plan: 500 requests per minute
+- Enterprise Plan: Custom limits
+
+Rate Limit Headers:
+- X-RateLimit-Limit: Maximum requests per minute
+- X-RateLimit-Remaining: Remaining requests
+- X-RateLimit-Reset: Timestamp when limit resets
+
+
+==============================================
+TESTING & SANDBOX
+==============================================
+
+Sandbox Environment:
+Base URL: https://sandbox-api.enkash.com/v1
+
+Test Credentials:
+- API Key: test_api_key_12345
+- API Secret: test_api_secret_67890
+
+Test Card Numbers:
+- Success: 4111 1111 1111 1111
+- Failure: 4000 0000 0000 0002
+- Expired: 4000 0000 0000 0069
+
+All sandbox transactions are simulated and no real money is processed.
+
+
+==============================================
+SDKs & LIBRARIES
+==============================================
+
+Official SDKs:
+- Python: pip install enkash-python-sdk
+- Node.js: npm install enkash-node-sdk
+- PHP: composer require enkash/php-sdk
+- Java: Available on Maven Central
+
+Python Example:
+```python
+from enkash import EnkashClient
+
+client = EnkashClient(
+    api_key='your_api_key',
+    api_secret='your_api_secret'
+)
+
+# Create payment
+payment = client.payments.create(
+    amount=1000.00,
+    currency='INR',
+    customer_id='CUST123456'
+)
+```
+
+
+==============================================
+SUPPORT & CONTACT
+==============================================
+
+Technical Support:
+- Email: support@enkash.com
+- Phone: +91-80-1234-5678
+- Documentation: https://docs.enkash.com
+- Status Page: https://status.enkash.com
+
+Business Hours: Monday - Friday, 9:00 AM - 6:00 PM IST
+Emergency Support: 24/7 for critical issues
+
+
+==============================================
+CHANGELOG
+==============================================
+
+Version 1.0 (2024-01-01):
+- Initial API release
+- Payment creation and status APIs
+- Wallet balance and transfer APIs
+- Customer management APIs
+- Webhook support
+
+For latest updates, visit: https://docs.enkash.com/changelog
