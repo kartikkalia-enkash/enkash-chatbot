@@ -34,9 +34,11 @@ class PineconeService:
     def _ensure_index_exists(self):
         """Ensure Pinecone index exists, create if not."""
         try:
-            existing_indexes = [index.name for index in self.pc.list_indexes()]
+            # Get list of existing indexes (Pinecone v5 returns IndexList object)
+            indexes = self.pc.list_indexes()
+            existing_index_names = [index['name'] for index in indexes]
 
-            if self.index_name not in existing_indexes:
+            if self.index_name not in existing_index_names:
                 logger.info(f"Creating Pinecone index: {self.index_name}")
                 self.pc.create_index(
                     name=self.index_name,
